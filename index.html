@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>진료일정 뷰어</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: #e2e0d8;
+    --text: #1a1917;
+    --text2: #6b6960;
+    --text3: #a8a59e;
+    --accent: #2563eb;
+    --accent-bg: #eff6ff;
+    --accent-text: #1d4ed8;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --green-text: #15803d;
+    --red: #dc2626;
+    --amber: #d97706;
+    --amber-bg: #fffbeb;
+    --amber-text: #92400e;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --purple-text: #5b21b6;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Noto Sans KR', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.6; }
+
+  header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .logo { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+  .logo span { color: var(--accent); }
+
+  .container { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+  .two-col { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .card-header { padding: 13px 18px; border-bottom: 1px solid var(--border); background: var(--surface2); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-title { font-size: 13px; font-weight: 600; letter-spacing: -0.2px; }
+  .card-body { padding: 16px 18px; }
+
+  .step { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0; font-family: 'DM Mono', monospace; }
+
+  textarea { width: 100%; height: 200px; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-family: 'DM Mono', monospace; font-size: 11.5px; line-height: 1.6; resize: vertical; background: #fafaf8; color: var(--text); outline: none; transition: border-color 0.15s; }
+  textarea:focus { border-color: var(--accent); background: #fff; }
+  textarea::placeholder { color: var(--text3); }
+
+  input[type=text], input[type=date], input[type=time] { height: 34px; border: 1px solid var(--border); border-radius: 7px; padding: 0 10px; font-size: 13px; font-family: 'Noto Sans KR', sans-serif; color: var(--text); background: #fafaf8; outline: none; transition: border-color 0.15s; width: 100%; }
+  input[type=text]:focus, input[type=date]:focus, input[type=time]:focus { border-color: var(--accent); background: #fff; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; transition: all 0.15s; font-family: 'Noto Sans KR', sans-serif; white-space: nowrap; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-primary:active { transform: scale(0.98); }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text2); }
+  .btn-ghost:hover { background: var(--surface2); color: var(--text); }
+  .btn-danger { background: transparent; border: 1px solid #fca5a5; color: var(--red); font-size: 11px; padding: 3px 8px; border-radius: 5px; }
+  .btn-danger:hover { background: #fef2f2; }
+  .btn-purple { background: var(--purple); color: #fff; }
+  .btn-purple:hover { background: #6d28d9; }
+
+  .doc-pill { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px 5px 9px; border-radius: 20px; border: 1.5px solid var(--border); background: var(--surface); font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s; color: var(--text2); user-select: none; }
+  .doc-pill:hover { border-color: var(--accent); color: var(--text); }
+  .doc-pill.active { border-color: var(--accent); background: var(--accent-bg); color: var(--accent-text); }
+  .doc-pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border); flex-shrink: 0; transition: background 0.15s; }
+  .doc-pill.active .dot { background: var(--accent); }
+
+  .month-nav { display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-bottom: 1px solid var(--border); }
+  .month-label { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; flex: 1; }
+  .nav-btn { width: 30px; height: 30px; border-radius: 6px; border: 1px solid var(--border); background: var(--surface); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--text2); transition: all 0.12s; }
+  .nav-btn:hover { background: var(--surface2); color: var(--text); }
+
+  .cal-wrap { padding: 12px 14px; }
+  .cal-dow { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: 5px; }
+  .cal-dow span { text-align: center; font-size: 11px; font-weight: 600; color: var(--text3); padding: 4px 0; }
+  .cal-dow span:first-child { color: var(--red); }
+  .cal-dow span:last-child { color: var(--accent); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+
+  .cal-cell { min-height: 80px; border: 1px solid var(--border); border-radius: 7px; padding: 5px; background: var(--surface); transition: background 0.12s; cursor: pointer; position: relative; }
+  .cal-cell:hover { border-color: #aab; }
+  .cal-cell.empty { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+  .cal-cell.today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .cal-cell.has-schedule { background: #fafffe; }
+  .cal-cell.no-doctor { background: var(--surface); opacity: 0.5; }
+  .day-num { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 3px; display: block; }
+  .cal-cell.sun .day-num { color: var(--red); }
+  .cal-cell.sat .day-num { color: var(--accent); }
+  .cal-cell.has-schedule .day-num { color: var(--text); }
+
+  .slot-tag { display: block; font-size: 9px; font-weight: 600; padding: 1px 4px; border-radius: 3px; margin-bottom: 2px; letter-spacing: 0.2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .slot-am { background: var(--accent-bg); color: var(--accent-text); }
+  .slot-pm { background: var(--green-bg); color: var(--green-text); }
+  .slot-appt { background: var(--purple-bg); color: var(--purple-text); }
+  .slot-appt-time { background: var(--amber-bg); color: var(--amber-text); }
+
+  .stats-row { display: flex; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--border); }
+  .stat-box { flex: 1; background: var(--surface2); border-radius: 7px; padding: 8px 12px; text-align: center; }
+  .stat-num { font-size: 20px; font-weight: 700; color: var(--text); font-family: 'DM Mono', monospace; letter-spacing: -0.5px; display: block; }
+  .stat-label { font-size: 10px; color: var(--text3); }
+
+  .hint { font-size: 12px; color: var(--text3); margin-top: 8px; line-height: 1.6; }
+  .parse-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; background: var(--green-bg); color: var(--green-text); }
+  .parse-badge.error { background: #fef2f2; color: var(--red); }
+  .sample-btn { font-size: 11px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; background: none; border: none; font-family: inherit; padding: 0; }
+
+  /* Appointment list */
+  .appt-item { display: flex; align-items: flex-start; gap: 10px; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); margin-bottom: 6px; }
+  .appt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--purple); flex-shrink: 0; margin-top: 6px; }
+  .appt-info { flex: 1; min-width: 0; }
+  .appt-date { font-size: 12px; font-weight: 600; color: var(--text); }
+  .appt-time { font-size: 11px; color: var(--accent); font-family: 'DM Mono', monospace; }
+  .appt-memo { font-size: 11px; color: var(--text2); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Modal overlay */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.35); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: 14px; padding: 24px; width: 340px; max-width: 95vw; box-shadow: 0 8px 32px rgba(0,0,0,0.18); }
+  .modal-title { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: var(--text); }
+  .form-row { margin-bottom: 12px; }
+  .form-label { font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 5px; display: block; letter-spacing: 0.3px; }
+  .form-row-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+
+  .empty-state { text-align: center; padding: 48px 20px; color: var(--text3); }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; opacity: 0.4; }
+  .empty-title { font-size: 14px; font-weight: 500; color: var(--text2); margin-bottom: 4px; }
+  .empty-sub { font-size: 12px; }
+
+  @media (max-width: 760px) {
+    .two-col { grid-template-columns: 1fr; }
+    .cal-cell { min-height: 60px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">진료일정 <span>뷰어</span></div>
+  <div style="font-size:11px;color:var(--text3);">스케줄 파싱 + 내 예약 관리</div>
+  <div id="sync-status" style="font-size:11px;"></div>
+</header>
+
+<!-- Appointment modal -->
+<div class="modal-overlay" id="appt-modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">예약 추가</div>
+    <div class="form-row">
+      <label class="form-label">담당 선생님</label>
+      <select id="appt-doctor" style="height:34px;border:1px solid var(--border);border-radius:7px;padding:0 10px;font-size:13px;font-family:inherit;color:var(--text);background:#fafaf8;outline:none;width:100%;transition:border-color 0.15s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+        <option value="">선생님 선택</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label class="form-label">날짜</label>
+      <input type="date" id="appt-date">
+    </div>
+    <div class="form-row-inline">
+      <div>
+        <label class="form-label">시작 시간</label>
+        <input type="time" id="appt-time">
+      </div>
+      <div>
+        <label class="form-label">종료 시간 (선택)</label>
+        <input type="time" id="appt-time-end">
+      </div>
+    </div>
+    <div class="form-row">
+      <label class="form-label">메모</label>
+      <input type="text" id="appt-memo" placeholder="예: 아기집 초음파, 혈액검사 등">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:18px;justify-content:flex-end;">
+      <button class="btn btn-ghost" onclick="closeModal()">취소</button>
+      <button class="btn btn-purple" onclick="saveAppt()">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="two-col">
+
+    <!-- LEFT -->
+    <div style="display:flex;flex-direction:column;gap:16px;">
+
+      <!-- Step 1 -->
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="step">1</span>
+            <span class="card-title">스케줄 텍스트 붙여넣기</span>
+          </div>
+          <button class="sample-btn" onclick="loadSample()">예시 불러오기</button>
+        </div>
+        <div class="card-body">
+          <div style="display:flex;gap:8px;margin-bottom:10px;align-items:flex-end;">
+            <div style="flex:1;">
+              <label class="form-label" style="display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:4px;letter-spacing:0.3px;">년도</label>
+              <input type="number" id="input-year" min="2020" max="2040" placeholder="2026" style="height:34px;border:1px solid var(--border);border-radius:7px;padding:0 10px;font-size:13px;font-family:inherit;color:var(--text);background:#fafaf8;outline:none;width:100%;transition:border-color 0.15s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+            </div>
+            <div style="flex:1;">
+              <label class="form-label" style="display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:4px;letter-spacing:0.3px;">월</label>
+              <select id="input-month" style="height:34px;border:1px solid var(--border);border-radius:7px;padding:0 10px;font-size:13px;font-family:inherit;color:var(--text);background:#fafaf8;outline:none;width:100%;transition:border-color 0.15s;" onfocus="this.style.borderColor='var(--accent)'" onblur="this.style.borderColor='var(--border)'">
+                <option value="">월 선택</option>
+                <option>1</option><option>2</option><option>3</option><option>4</option>
+                <option>5</option><option>6</option><option>7</option><option>8</option>
+                <option>9</option><option>10</option><option>11</option><option>12</option>
+              </select>
+            </div>
+          </div>
+          <textarea id="raw-input" placeholder="사이트에서 복사한 스케줄 텍스트를 붙여넣으세요."></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px;flex-wrap:wrap;">
+            <p class="hint">년/월을 먼저 선택하고 텍스트를 붙여넣으세요.</p>
+            <button class="btn btn-primary" onclick="parseSchedule()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 11 12 14 22 5"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+              파싱하기
+            </button>
+          </div>
+          <div id="parse-result" style="margin-top:8px;display:none;"></div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="step">2</span>
+            <span class="card-title">의사 선택</span>
+          </div>
+          <div id="doc-count" style="font-size:11px;color:var(--text3);"></div>
+        </div>
+        <div id="doctor-grid" style="display:flex;flex-wrap:wrap;gap:7px;padding:14px 18px;">
+          <div style="color:var(--text3);font-size:12px;padding:4px;">스케줄을 먼저 파싱해주세요.</div>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="step">3</span>
+            <span class="card-title">월 선택</span>
+          </div>
+        </div>
+        <div style="padding:12px 18px;display:flex;flex-wrap:wrap;gap:7px;" id="month-list">
+          <div style="color:var(--text3);font-size:12px;padding:4px;">파싱 후 표시됩니다.</div>
+        </div>
+      </div>
+
+      <!-- My Appointments -->
+      <div class="card">
+        <div class="card-header">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--purple);color:#fff;font-size:11px;font-weight:700;flex-shrink:0;">★</span>
+            <span class="card-title">내 예약</span>
+          </div>
+          <button class="btn btn-purple" style="padding:5px 11px;font-size:12px;" onclick="openModal()">+ 예약 추가</button>
+        </div>
+        <div id="appt-list" style="padding:12px 18px;max-height:260px;overflow-y:auto;">
+          <div style="color:var(--text3);font-size:12px;text-align:center;padding:20px 0;">등록된 예약이 없습니다.</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Calendar -->
+    <div class="card" id="cal-card">
+      <div id="cal-empty" class="empty-state">
+        <div class="empty-icon">📅</div>
+        <div class="empty-title">스케줄을 파싱하고 의사를 선택하세요</div>
+        <div class="empty-sub">달력이 여기에 표시됩니다.<br>날짜 클릭 시 예약을 추가할 수 있어요.</div>
+      </div>
+      <div id="cal-content" style="display:none;">
+        <div class="month-nav">
+          <button class="nav-btn" onclick="changeMonth(-1)">&#8592;</button>
+          <div class="month-label" id="month-label">—</div>
+          <button class="nav-btn" onclick="changeMonth(1)">&#8594;</button>
+        </div>
+        <div class="cal-wrap">
+          <div class="cal-dow">
+            <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+        <div style="padding:8px 14px 6px;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--border);">
+          <span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text3);"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--accent-bg);border:1px solid #bdd;"></span>오전 진료</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text3);"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--green-bg);border:1px solid #9d9;"></span>오후 진료</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--text3);"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--purple-bg);border:1px solid #c9b;"></span>내 예약</span>
+        </div>
+        <div class="stats-row" id="stats-row"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+let parsedData = {};
+let allDoctors = [];
+let selectedDoctor = null;
+let currentYear = 0;
+let currentMonth = 0;
+let availableMonths = [];
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbx8mhzD_XLt-erzDtpFhex2VgNYSsnW3nUO-Iqq_UsMVW5qqf08Ul0mA-mLPLyW3C5fBw/exec';
+let appointments = [];
+let editingId = null;
+let syncStatus = 'idle'; // idle | loading | saving | ok | error
+
+function setSyncStatus(s, msg) {
+  syncStatus = s;
+  const el = document.getElementById('sync-status');
+  if (!el) return;
+  const map = {
+    loading: ['⏳', '불러오는 중...', '#d97706'],
+    saving:  ['💾', '저장 중...', '#2563eb'],
+    ok:      ['✓', '구글 시트에 저장됨', '#16a34a'],
+    error:   ['✗', msg || '오류 발생', '#dc2626'],
+  };
+  const [icon, label, color] = map[s] || ['', '', '#aaa'];
+  el.innerHTML = `<span style="color:${color};font-size:11px;font-weight:500;">${icon} ${label}</span>`;
+}
+
+async function loadAppts() {
+  setSyncStatus('loading');
+  try {
+    const res = await fetch(SHEET_URL + '?action=get');
+    const json = await res.json();
+    // 예약 데이터 복원
+    if (json.ok && json.appts && json.appts.length > 1) {
+      appointments = json.appts.slice(1).map(row => ({
+        id: String(row[0]), date: row[1], time: row[2], timeEnd: row[3], memo: row[4], doctor: row[5] || ''
+      })).filter(a => a.date);
+    } else {
+      appointments = JSON.parse(localStorage.getItem('clinic_appts_backup') || '[]');
+    }
+    // 스케줄 데이터 복원
+    if (json.ok && json.schedule) {
+      parsedData = json.schedule.parsedData || {};
+      allDoctors = json.schedule.allDoctors || [];
+      availableMonths = json.schedule.availableMonths || [];
+      if (availableMonths.length) {
+        const last = availableMonths[availableMonths.length - 1];
+        const [y, m] = last.split('-');
+        currentYear = parseInt(y); currentMonth = parseInt(m);
+      }
+      if (allDoctors.length) renderDoctors();
+      if (availableMonths.length) renderMonthList();
+      if (selectedDoctor && allDoctors.includes(selectedDoctor)) renderCalendar();
+      // parsedData 안의 Set은 JSON에서 배열로 저장돼 있으므로 변환 불필요 (am/pm이 boolean)
+    }
+    setSyncStatus('ok');
+  } catch(e) {
+    setSyncStatus('error', '불러오기 실패');
+    appointments = JSON.parse(localStorage.getItem('clinic_appts_backup') || '[]');
+    // 스케줄 로컬 백업 복원
+    const localSched = localStorage.getItem('clinic_schedule_backup');
+    if (localSched) {
+      try {
+        const s = JSON.parse(localSched);
+        parsedData = s.parsedData || {};
+        allDoctors = s.allDoctors || [];
+        availableMonths = s.availableMonths || [];
+        if (availableMonths.length) {
+          const last = availableMonths[availableMonths.length - 1];
+          const [y, m] = last.split('-');
+          currentYear = parseInt(y); currentMonth = parseInt(m);
+          renderDoctors(); renderMonthList();
+        }
+      } catch(e2) {}
+    }
+  }
+  renderApptList();
+  renderCalendar();
+}
+
+async function saveAppts() {
+  localStorage.setItem('clinic_appts_backup', JSON.stringify(appointments));
+  const scheduleBackup = { parsedData, allDoctors, availableMonths };
+  localStorage.setItem('clinic_schedule_backup', JSON.stringify(scheduleBackup));
+  setSyncStatus('saving');
+  const apptRows = [
+    ['id','date','time','timeEnd','memo','doctor'],
+    ...appointments.map(a => [a.id, a.date, a.time||'', a.timeEnd||'', a.memo||'', a.doctor||''])
+  ];
+  try {
+    await fetch(SHEET_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'save',
+        apptRows,
+        schedule: scheduleBackup,
+      }),
+    });
+    setSyncStatus('ok');
+  } catch(e) {
+    setSyncStatus('error', '저장 실패 (로컬 백업됨)');
+  }
+}
+
+async function saveScheduleOnly() {
+  const scheduleBackup = { parsedData, allDoctors, availableMonths };
+  localStorage.setItem('clinic_schedule_backup', JSON.stringify(scheduleBackup));
+  setSyncStatus('saving');
+  try {
+    await fetch(SHEET_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'saveSchedule', schedule: scheduleBackup }),
+    });
+    setSyncStatus('ok');
+  } catch(e) {
+    setSyncStatus('error', '저장 실패 (로컬 백업됨)');
+  }
+}
+
+// ── Modal ──
+function populateDoctorSelect(selected) {
+  const sel = document.getElementById('appt-doctor');
+  sel.innerHTML = '<option value="">선생님 선택</option>';
+  allDoctors.forEach(name => {
+    const opt = document.createElement('option');
+    opt.value = name;
+    opt.textContent = name + ' 선생님';
+    if (name === selected) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function openModal(dateStr) {
+  editingId = null;
+  document.getElementById('modal-title').textContent = '예약 추가';
+  document.getElementById('appt-date').value = dateStr || '';
+  document.getElementById('appt-time').value = '';
+  document.getElementById('appt-time-end').value = '';
+  document.getElementById('appt-memo').value = '';
+  populateDoctorSelect(selectedDoctor || '');
+  document.getElementById('appt-modal').classList.add('open');
+  setTimeout(() => document.getElementById('appt-time').focus(), 100);
+}
+function openEditModal(id) {
+  const a = appointments.find(x => x.id === id);
+  if (!a) return;
+  editingId = id;
+  document.getElementById('modal-title').textContent = '예약 수정';
+  document.getElementById('appt-date').value = a.date;
+  document.getElementById('appt-time').value = a.time || '';
+  document.getElementById('appt-time-end').value = a.timeEnd || '';
+  document.getElementById('appt-memo').value = a.memo || '';
+  populateDoctorSelect(a.doctor || '');
+  document.getElementById('appt-modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('appt-modal').classList.remove('open');
+}
+document.getElementById('appt-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('appt-modal')) closeModal();
+});
+
+async function saveAppt() {
+  const date = document.getElementById('appt-date').value;
+  const time = document.getElementById('appt-time').value;
+  const timeEnd = document.getElementById('appt-time-end').value;
+  const memo = document.getElementById('appt-memo').value.trim();
+  const doctor = document.getElementById('appt-doctor').value;
+  if (!date) { alert('날짜를 입력해주세요.'); return; }
+  if (!doctor) { alert('담당 선생님을 선택해주세요.'); return; }
+
+  if (editingId) {
+    const idx = appointments.findIndex(x => x.id === editingId);
+    if (idx !== -1) appointments[idx] = { id: editingId, date, time, timeEnd, memo, doctor };
+  } else {
+    appointments.push({ id: String(Date.now()), date, time, timeEnd, memo, doctor });
+  }
+  appointments.sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time));
+  closeModal();
+  renderApptList();
+  renderCalendar();
+  await saveAppts();
+}
+
+async function deleteAppt(id) {
+  appointments = appointments.filter(x => x.id !== id);
+  renderApptList();
+  renderCalendar();
+  await saveAppts();
+}
+
+function renderApptList() {
+  const el = document.getElementById('appt-list');
+  if (!appointments.length) {
+    el.innerHTML = '<div style="color:var(--text3);font-size:12px;text-align:center;padding:20px 0;">등록된 예약이 없습니다.</div>';
+    return;
+  }
+  el.innerHTML = appointments.map(a => {
+    const [y,m,d] = a.date.split('-');
+    const dateLabel = `${parseInt(m)}월 ${parseInt(d)}일`;
+    const timeLabel = a.time ? (a.timeEnd ? `${a.time} ~ ${a.timeEnd}` : a.time) : '';
+    return `<div class="appt-item">
+      <div class="appt-dot"></div>
+      <div class="appt-info">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span class="appt-date">${dateLabel}</span>
+          ${timeLabel ? `<span class="appt-time">${timeLabel}</span>` : ''}
+          ${a.doctor ? `<span style="font-size:10px;padding:1px 6px;border-radius:10px;background:var(--purple-bg);color:var(--purple-text);font-weight:500;">${a.doctor}</span>` : ''}
+        </div>
+        ${a.memo ? `<div class="appt-memo">${a.memo}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:4px;flex-shrink:0;">
+        <button class="btn-danger" onclick="openEditModal('${a.id}')" style="background:transparent;border:1px solid var(--border);color:var(--text2);font-size:11px;padding:3px 7px;border-radius:5px;cursor:pointer;">수정</button>
+        <button class="btn-danger" onclick="deleteAppt('${a.id}')">삭제</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Parse ──
+function loadSample() {
+  document.getElementById('raw-input').value = `2026년 6월
+1
+AM
+김석훈
+윤하나
+조은별
+김은이
+PM
+김석훈
+윤하나
+조은별
+김은이
+AM
+장현주
+조동현
+PM
+장현주
+조동현
+2
+AM
+윤하나
+조은별
+안광희
+김은이
+PM
+조은별
+안광희
+김은이
+AM
+장현주
+최정윤
+PM
+장현주
+최정윤
+3
+AM
+김석훈
+윤하나
+안광희
+김은이
+PM
+AM
+최정윤
+PM
+4
+AM
+박종두
+윤경호
+윤하나
+조은별
+안광희
+PM
+박종두
+윤경호
+조은별
+안광희
+AM
+최정윤
+조동현
+PM
+최정윤
+조동현
+5
+AM
+김석훈
+박종두
+윤하나
+조은별
+김은이
+PM
+김석훈
+윤하나
+조은별
+김은이
+AM
+장현주
+조동현
+PM
+장현주
+조동현
+6
+AM
+김석훈
+윤경호
+윤하나
+조은별
+안광희
+PM
+AM
+장현주
+PM
+7
+8
+AM
+김석훈
+박종두
+윤하나
+조은별
+김은이
+PM
+박종두
+윤하나
+조은별
+김은이
+AM
+장현주
+조동현
+PM
+장현주
+조동현
+9
+AM
+박종두
+윤하나
+조은별
+안광희
+김은이
+PM
+박종두
+조은별
+안광희
+김은이
+AM
+장현주
+최정윤
+PM
+장현주
+최정윤
+10
+AM
+김석훈
+윤경호
+윤하나
+안광희
+김은이
+PM
+김석훈
+윤하나
+안광희
+김은이
+AM
+최정윤
+조동현
+PM
+최정윤
+조동현
+11
+AM
+김석훈
+박종두
+윤하나
+조은별
+안광희
+PM
+김석훈
+박종두
+조은별
+안광희
+AM
+최정윤
+조동현
+PM
+최정윤
+조동현
+12
+AM
+김석훈
+윤경호
+윤하나
+조은별
+김은이
+PM
+김석훈
+윤하나
+조은별
+김은이
+AM
+장현주
+조동현
+PM
+장현주
+조동현
+13
+AM
+김석훈
+박종두
+윤하나
+조은별
+안광희
+PM
+박종두
+윤하나
+조은별
+안광희
+AM
+장현주
+최정윤
+PM
+장현주
+최정윤
+14
+15
+AM
+박종두
+윤경호
+윤하나
+조은별
+김은이
+PM
+박종두
+윤하나
+조은별
+김은이
+AM
+장현주
+조동현
+PM
+장현주
+조동현
+16
+AM
+박종두
+윤하나
+조은별
+안광희
+김은이
+PM
+박종두
+조은별
+안광희
+김은이
+AM
+장현주
+최정윤
+PM
+장현주
+최정윤
+17
+AM
+김석훈
+윤경호
+윤하나
+안광희
+김은이
+PM
+윤경호
+윤하나
+안광희
+김은이
+AM
+최정윤
+조동현
+PM
+최정윤
+조동현
+18
+AM
+박종두
+윤경호
+윤하나
+조은별
+안광희
+PM
+박종두
+윤경호
+조은별
+안광희
+AM
+최정윤
+조동현
+PM
+최정윤
+조동현
+19
+AM
+김석훈
+박종두
+윤하나
+조은별
+김은이
+PM
+박종두
+윤하나
+조은별
+김은이
+AM
+장현주
+조동현
+PM
+장현주
+조동현
+20
+AM
+박종두
+윤경호
+윤하나
+조은별
+안광희
+PM
+윤경호
+윤하나
+조은별
+안광희
+AM
+장현주
+최정윤
+PM
+장현주
+최정윤
+21
+22
+AM
+김석훈
+윤경호
+윤하나
+조은별
+김은이
+PM
+윤경호
+윤하나
+조은별
+김은이
+AM
+장현주
+PM
+장현주
+23
+AM
+윤경호
+윤하나
+조은별
+안광희
+김은이
+PM
+윤경호
+조은별
+안광희
+김은이
+AM
+장현주
+최정윤
+PM
+장현주
+최정윤
+24
+AM
+김석훈
+박종두
+윤하나
+안광희
+김은이
+PM
+김석훈
+윤하나
+안광희
+김은이
+AM
+최정윤
+조동현
+PM
+최정윤
+조동현
+25
+AM
+김석훈
+윤경호
+윤하나
+조은별
+안광희
+PM
+김석훈
+윤경호
+조은별
+안광희
+AM
+최정윤
+조동현
+PM
+최정윤
+조동현
+26
+AM
+김석훈
+박종두
+윤하나
+조은별
+김은이
+PM
+박종두
+윤하나
+조은별
+김은이
+AM
+장현주
+조동현
+PM
+장현주
+조동현
+27
+AM
+박종두
+윤경호
+윤하나
+조은별
+안광희
+PM
+윤경호
+윤하나
+조은별
+안광희
+AM
+장현주
+최정윤
+PM
+장현주
+최정윤
+28
+29
+AM
+김석훈
+윤경호
+윤하나
+조은별
+김은이
+PM
+윤경호
+윤하나
+조은별
+김은이
+AM
+장현주
+조동현
+PM
+장현주
+조동현
+30
+AM
+윤경호
+윤하나
+조은별
+안광희
+김은이
+PM
+윤경호
+조은별
+안광희
+김은이
+AM
+장현주
+최정윤
+PM
+장현주
+최정윤`;
+}
+
+function parseSchedule() {
+  const raw = document.getElementById('raw-input').value.trim();
+  if (!raw) { showParseResult(false, '텍스트를 먼저 붙여넣어 주세요.'); return; }
+  const lines = raw.split('\n').map(l => l.trim()).filter(l => l);
+  const inputYear = parseInt(document.getElementById('input-year').value);
+  const inputMonth = parseInt(document.getElementById('input-month').value);
+  const ymMatch = raw.match(/(\d{4})[년\-\/\s]+(\d{1,2})[월]?/);
+  let year, month;
+  if (inputYear && inputMonth) {
+    year = inputYear; month = inputMonth;
+  } else if (ymMatch) {
+    year = parseInt(ymMatch[1]); month = parseInt(ymMatch[2]);
+  } else {
+    showParseResult(false, '년도와 월을 먼저 선택해주세요!'); return;
+  }
+  const monthKey = `${year}-${String(month).padStart(2,'0')}`;
+  const dayData = {};
+  let currentDay = null, currentSlot = null;
+  const nameRe = /^[가-힣]{2,4}$/;
+  for (const line of lines) {
+    if (/^\d{1,2}$/.test(line)) {
+      const d = parseInt(line);
+      if (d >= 1 && d <= 31) { currentDay = d; currentSlot = null; if (!dayData[d]) dayData[d] = { am: new Set(), pm: new Set() }; }
+    } else if (line === 'AM') { currentSlot = 'am'; }
+    else if (line === 'PM') { currentSlot = 'pm'; }
+    else if (nameRe.test(line) && currentDay !== null && currentSlot !== null) { dayData[currentDay][currentSlot].add(line); }
+  }
+  if (!Object.keys(dayData).length) { showParseResult(false, '파싱된 데이터가 없습니다.'); return; }
+  parsedData[monthKey] = {};
+  const doctorSet = new Set();
+  for (const [day, slots] of Object.entries(dayData)) {
+    const d = parseInt(day);
+    parsedData[monthKey][d] = {};
+    for (const name of [...slots.am, ...slots.pm]) {
+      doctorSet.add(name);
+      if (!parsedData[monthKey][d][name]) parsedData[monthKey][d][name] = { am: false, pm: false };
+    }
+    for (const name of slots.am) parsedData[monthKey][d][name].am = true;
+    for (const name of slots.pm) parsedData[monthKey][d][name].pm = true;
+  }
+  allDoctors = [...doctorSet].sort();
+  if (!availableMonths.includes(monthKey)) availableMonths.push(monthKey);
+  availableMonths.sort();
+  currentYear = year; currentMonth = month;
+  showParseResult(true, `${year}년 ${month}월 · ${Object.keys(dayData).length}일 · 의사 ${allDoctors.length}명 파싱 완료`);
+  renderDoctors(); renderMonthList();
+  if (selectedDoctor && allDoctors.includes(selectedDoctor)) renderCalendar();
+  saveScheduleOnly();
+}
+
+function showParseResult(ok, msg) {
+  const el = document.getElementById('parse-result');
+  el.style.display = 'block';
+  el.innerHTML = `<span class="parse-badge ${ok ? '' : 'error'}">${ok ? '✓' : '✗'} ${msg}</span>`;
+}
+
+function renderDoctors() {
+  const grid = document.getElementById('doctor-grid');
+  document.getElementById('doc-count').textContent = `${allDoctors.length}명`;
+  if (!allDoctors.length) { grid.innerHTML = '<div style="color:var(--text3);font-size:12px;">의사 정보 없음</div>'; return; }
+  grid.innerHTML = allDoctors.map(name =>
+    `<div class="doc-pill ${selectedDoctor===name?'active':''}" onclick="selectDoctor('${name}')"><span class="dot"></span>${name} 선생님</div>`
+  ).join('');
+}
+
+function renderMonthList() {
+  const el = document.getElementById('month-list');
+  el.innerHTML = availableMonths.map(mk => {
+    const [y,m] = mk.split('-');
+    const active = parseInt(y)===currentYear && parseInt(m)===currentMonth;
+    return `<div class="doc-pill ${active?'active':''}" onclick="goToMonth('${mk}')"><span class="dot"></span>${y}년 ${parseInt(m)}월</div>`;
+  }).join('');
+}
+
+function selectDoctor(name) { selectedDoctor = name; renderDoctors(); renderCalendar(); }
+function goToMonth(mk) {
+  const [y,m] = mk.split('-'); currentYear=parseInt(y); currentMonth=parseInt(m);
+  renderMonthList(); renderCalendar();
+}
+function changeMonth(dir) {
+  let m = currentMonth+dir, y = currentYear;
+  if (m<1){m=12;y--;} if (m>12){m=1;y++;}
+  const mk = `${y}-${String(m).padStart(2,'0')}`;
+  if (parsedData[mk]) { currentYear=y; currentMonth=m; renderMonthList(); renderCalendar(); }
+}
+
+function renderCalendar() {
+  if (!selectedDoctor || !currentYear || !currentMonth) return;
+  const monthKey = `${currentYear}-${String(currentMonth).padStart(2,'0')}`;
+  const monthData = parsedData[monthKey] || {};
+  document.getElementById('cal-empty').style.display = 'none';
+  document.getElementById('cal-content').style.display = 'block';
+  document.getElementById('month-label').textContent = `${selectedDoctor} 선생님 · ${currentYear}년 ${currentMonth}월`;
+
+  const firstDow = new Date(currentYear, currentMonth-1, 1).getDay();
+  const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+  const today = new Date();
+  const isThisMonth = today.getFullYear()===currentYear && today.getMonth()+1===currentMonth;
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+
+  for (let i=0; i<firstDow; i++) {
+    const c = document.createElement('div'); c.className = 'cal-cell empty'; grid.appendChild(c);
+  }
+
+  let totalAm=0, totalPm=0, totalAppts=0;
+
+  for (let d=1; d<=daysInMonth; d++) {
+    const dow = (firstDow+d-1)%7;
+    const docDay = monthData[d] && monthData[d][selectedDoctor];
+    const dateStr = `${currentYear}-${String(currentMonth).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dayAppts = appointments.filter(a => a.date === dateStr && a.doctor === selectedDoctor);
+
+    let cls = 'cal-cell';
+    if (dow===0) cls+=' sun';
+    if (dow===6) cls+=' sat';
+    if (isThisMonth && today.getDate()===d) cls+=' today';
+    if (docDay) cls+=' has-schedule';
+    else if (!dayAppts.length) cls+=' no-doctor';
+
+    const cell = document.createElement('div');
+    cell.className = cls;
+    cell.onclick = () => openModal(dateStr);
+
+    let html = `<span class="day-num">${d}</span>`;
+    if (docDay) {
+      if (docDay.am) { html+=`<span class="slot-tag slot-am">오전</span>`; totalAm++; }
+      if (docDay.pm) { html+=`<span class="slot-tag slot-pm">오후</span>`; totalPm++; }
+    }
+    dayAppts.forEach(a => {
+      const label = a.time ? `${a.time}${a.memo?' '+a.memo:''}` : (a.memo||'예약');
+      html += `<span class="slot-tag slot-appt" title="${label}" onclick="event.stopPropagation();openEditModal(${a.id})">${label}</span>`;
+      totalAppts++;
+    });
+    cell.innerHTML = html;
+    grid.appendChild(cell);
+  }
+
+  const stats = document.getElementById('stats-row');
+  const totalDays = Object.values(monthData).filter(d=>d[selectedDoctor]&&(d[selectedDoctor].am||d[selectedDoctor].pm)).length;
+  stats.innerHTML = `
+    <div class="stat-box"><span class="stat-num">${totalDays}</span><span class="stat-label">진료일</span></div>
+    <div class="stat-box"><span class="stat-num">${totalAm}</span><span class="stat-label">오전</span></div>
+    <div class="stat-box"><span class="stat-num">${totalPm}</span><span class="stat-label">오후</span></div>
+    <div class="stat-box"><span class="stat-num" style="color:var(--purple)">${totalAppts}</span><span class="stat-label">내 예약</span></div>`;
+}
+
+// Init
+loadAppts();
+</script>
+</body>
+</html>
